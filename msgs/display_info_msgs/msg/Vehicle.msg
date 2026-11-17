@@ -1,0 +1,4 @@
+uint8 vehicle_id
+uint8 msg_seq
+display_info_msgs/VehicleStatusBar status_bar
+display_info_msgs/VehicleDisplay vehicle_display

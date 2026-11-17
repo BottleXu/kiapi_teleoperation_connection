@@ -1,0 +1,3 @@
+display_info_msgs/VehicleStatus vehicle_status
+uint16 number_of_objects
+display_info_msgs/VehicleObject[] object
