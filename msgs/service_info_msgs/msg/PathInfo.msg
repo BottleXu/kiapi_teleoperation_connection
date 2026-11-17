@@ -1,0 +1,3 @@
+uint8 vehicle_id
+uint8 teleoperation
+service_info_msgs/WaypointArray waypoint_array

@@ -1,0 +1,9 @@
+uint16 id
+uint16 age
+uint8 score
+uint8 type
+Size size
+Position position
+Orientation orientation
+LinearVel linear_vel
+RotationRate rotation_rate

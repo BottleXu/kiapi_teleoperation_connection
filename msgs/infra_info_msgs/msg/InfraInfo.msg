@@ -1,0 +1,4 @@
+uint8 infra_id
+infra_info_msgs/Header header
+infra_info_msgs/ObjectArray object_array
+infra_info_msgs/InfraStatus infra_status
