@@ -1,0 +1,7 @@
+<library path="evaluation_panel">
+  <class 
+      name="EvalRequest"
+      type="evaluation_panel::EvalRequest"
+      base_class_type="rviz_common::Panel">
+  </class>
+</library>
