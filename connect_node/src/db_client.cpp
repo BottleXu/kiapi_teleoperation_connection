@@ -726,7 +726,7 @@ std::vector<SpatRecord> DbClient::fetchLatestSpatData() {
     std::vector<SpatRecord> result;
     try {
         if (!spat_conn_ || !spat_conn_->is_open()) {
-            spat_conn_ = std::make_unique<pqxx::connection>("host=218.157.234.17 port=5432 dbname=kiapidb user=remote_user password=remote78&* connect_timeout=2");
+            spat_conn_ = std::make_unique<pqxx::connection>("host=HOST port=PORT dbname=DBNAME user=USERNAME password=PASSWORD connect_timeout=2");
         }
         if (spat_conn_ && spat_conn_->is_open()) {
             pqxx::nontransaction N(*spat_conn_);
