@@ -2,7 +2,7 @@
 <package format="3">
   <name>error_injection_msgs</name>
   <version>1.0.0</version>
-  <description>KIAPI Error Injection Messages: Package description</description>
+  <description>KIAPI Error Injection Messages</description>
   <maintainer email="wogh3569@kiapi.or.kr">Jaeho Seong</maintainer>
   <license>MIT</license>
 

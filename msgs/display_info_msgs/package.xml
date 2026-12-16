@@ -3,7 +3,7 @@
 <package format="3">
   <name>display_info_msgs</name>
   <version>1.0.0</version>
-  <description>KIAPI Display Info Messages: Package description</description>
+  <description>KIAPI Display Info Messages</description>
   <maintainer email="wogh3569@kiapi.or.kr">Jaeho Seong</maintainer>
   <license>MIT</license>
 
