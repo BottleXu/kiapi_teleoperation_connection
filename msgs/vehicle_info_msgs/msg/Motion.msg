@@ -1,0 +1,6 @@
+uint8 navsat
+vehicle_info_msgs/Velocity velocity
+vehicle_info_msgs/Position position
+vehicle_info_msgs/Orientation orientation
+vehicle_info_msgs/Acceleration acceleration
+vehicle_info_msgs/RotationRate rotation_rate
