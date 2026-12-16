@@ -1,0 +1,7 @@
+uint16 number_of_waypoint
+uint8 risk_range
+display_info_msgs/Waypoints[] waypoints
+display_info_msgs/Position position
+display_info_msgs/Orientation orientation
+display_info_msgs/RotationRate rotation_rate
+display_info_msgs/Size size

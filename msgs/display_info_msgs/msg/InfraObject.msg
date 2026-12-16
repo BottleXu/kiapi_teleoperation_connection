@@ -1,0 +1,7 @@
+uint16 id
+uint8 type
+display_info_msgs/Size size
+display_info_msgs/Position position
+display_info_msgs/Orientation orientation
+display_info_msgs/LinearVel linear_vel
+display_info_msgs/RotationRate rotation_rate

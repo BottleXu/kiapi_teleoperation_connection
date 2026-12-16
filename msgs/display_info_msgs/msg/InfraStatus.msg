@@ -1,0 +1,2 @@
+uint8 infra_detection_scope
+display_info_msgs/Position position

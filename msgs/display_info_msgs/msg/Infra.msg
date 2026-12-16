@@ -1,0 +1,3 @@
+display_info_msgs/InfraStatusBar status_bar
+display_info_msgs/InfraDisplay infra_display
+uint16 number_of_objects
