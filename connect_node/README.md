@@ -111,7 +111,7 @@ POD는 `#pragma pack` 유지, `std::vector` 객체 배열은 pack 밖에 둡니�
 | `include/01_`…`11_*.h` | D2X POD |
 
 ```
-connect_node/          # C++ 관련만
+connect_node/          
 ├── CMakeLists.txt
 ├── package.xml
 ├── README.md
