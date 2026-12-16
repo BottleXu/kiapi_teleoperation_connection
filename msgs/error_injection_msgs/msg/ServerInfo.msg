@@ -1,0 +1,5 @@
+uint8 run_control
+uint8 vehicle_id
+uint8 teleop_auto_accept
+uint8 teleop_force_terminate
+ObjectArray object_array
