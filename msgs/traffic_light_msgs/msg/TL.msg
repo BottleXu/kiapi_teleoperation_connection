@@ -1,0 +1,6 @@
+uint16 tl_id
+uint16 tl_type
+uint16 status_mask
+uint16 remaining_time
+Position position
+Orientation orientation
