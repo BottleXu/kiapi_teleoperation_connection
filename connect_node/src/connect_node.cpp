@@ -66,7 +66,7 @@ ConnectNode::ConnectNode()
     this->declare_parameter<bool>("teleop_auto_accept", false);
     auto_accept_ = this->get_parameter("teleop_auto_accept").as_bool();
     
-    // 🚀 [추가] 런타임 파라미터 변경 감지 콜백 등록
+    // 런타임 파라미터 변경 감지 콜백 등록
     param_callback_handle_ = this->add_on_set_parameters_callback(
         [this](const std::vector<rclcpp::Parameter> & parameters) {
             rcl_interfaces::msg::SetParametersResult result;
@@ -96,7 +96,7 @@ ConnectNode::ConnectNode()
     // DB 클라이언트 초기화 (접속은 백그라운드 스레드에서 수행)
     db_client_ = std::make_shared<DbClient>("127.0.0.1", 5000, "database_name", "user_id", "user_password");
 
-    // 🚀 [추가] 시작 시 기존 DB 데이터 인덱스 초기화 (과거 데이터 무시)
+    // 시작 시 기존 DB 데이터 인덱스 초기화 (과거 데이터 무시)
     if (db_client_->connect()) {
         last_processed_trs_index_ = db_client_->getMaxTeleopResponseIndex();
         RCLCPP_INFO(this->get_logger(), "DB Connected. Starting from Response Index: %ld", last_processed_trs_index_);
@@ -111,10 +111,6 @@ ConnectNode::ConnectNode()
         "/server/tele_request", 10);
     teleop_res_pub_ = create_publisher<tele_res_msgs::msg::TeleopResponse>(
         "/server/tele_response", 10);
-
-    // [2026-08-10 Modification Log]: service_info_pub_ 생성 (/server/service_info)
-    // service_info_pub_ = create_publisher<service_info_msgs::msg::ServiceInfoTransmit>(
-    //     "/server/service_info/traffic_light_filtered", 10);
     service_info_pub_ = create_publisher<service_info_msgs::msg::ServiceInfoTransmit>(
         "/server/service_info", 10);
     traffic_light_pub_ = create_publisher<traffic_light_msgs::msg::TrafficLight>(
@@ -128,11 +124,10 @@ ConnectNode::ConnectNode()
         "/server/service_info", rclcpp::SystemDefaultsQoS(),
         std::bind(&ConnectNode::serviceInfoCallback, this, std::placeholders::_1));
 
-    // 🚀 [추가] UI 패널 상태 구독 (Auto-Accept 버튼 등)
+    // UI 패널 상태 구독 (Auto-Accept 버튼 등)
     panel_status_sub_ = create_subscription<error_injection_msgs::msg::ErrorInjectionTransmit>(
         "/ui/panel_status", rclcpp::SystemDefaultsQoS(),
         std::bind(&ConnectNode::panelStatusCallback, this, std::placeholders::_1));
-
     display_info_sub_ = create_subscription<display_info_msgs::msg::DisplayInfoTransmit>(
         "/server/display_out", rclcpp::SystemDefaultsQoS(),
         std::bind(&ConnectNode::displayInfoCallback, this, std::placeholders::_1));
@@ -177,7 +172,7 @@ ConnectNode::~ConnectNode()
 void ConnectNode::timer_callback()
 {
   try {
-    // 🚀 [추가] TCP 및 DB 연결 상태 퍼블리시 (메인 서버 끊김에 상관없이 계속 전송되도록 최상단 배치)
+    // TCP 및 DB 연결 상태 퍼블리시 (메인 서버 끊김에 상관없이 계속 전송되도록 최상단 배치)
     {
         bool main_c = (is_connected_ && tcp_client_->isConnected());
         bool db_c   = db_client_ && db_client_->isConnected();
@@ -253,7 +248,7 @@ void ConnectNode::timer_callback()
         }
     }
 
-    // [2026-08-10 Modification Log]: DB 연결 순간 단절 시 자동 백그라운드 재연결 시도
+    // DB 연결 순간 단절 시 자동 백그라운드 재연결 시도
     if (db_client_ && !db_client_->isConnected()) {
         static auto last_db_reconnect_try = std::chrono::steady_clock::now();
         auto now_db = std::chrono::steady_clock::now();
@@ -293,8 +288,7 @@ void ConnectNode::timer_callback()
     vehicle_pub_->publish(vehicle_to_ros_msg(vehicle_list_, reg_devices));
     infra_pub_->publish(infra_to_ros_msg(infra_list_, reg_devices));
 
-    // 🚀 [수정] 원격제어 요청(Msg 160) 및 응답(Msg 161) 데이터 동기화
-    // 🚀 [수정] 원격제어 요청(Msg 160) 및 응답(Msg 161) 데이터 동기화 (TTL 90초)
+    // 원격제어 요청(Msg 160) 및 응답(Msg 161) 데이터 동기화 (TTL 90초)
     {
         std::lock_guard<std::mutex> lock(teleop_req_mutex_);
         purgeAndConvert(teleop_req_map_, teleop_req_last_update_, teleop_req_list_, 90);
@@ -304,7 +298,7 @@ void ConnectNode::timer_callback()
         purgeAndConvert(teleop_res_map_, teleop_res_last_update_, teleop_res_list_, 90);
     }
 
-    // 🚀 [2026-08-21 Modification Log]: 통신 장애 및 팝업 대기 타임아웃 처리
+    // 통신 장애 및 팝업 대기 타임아웃 처리
     // - Mode 1 (팝업 승인 대기): POPUP_PENDING_TIMEOUT_SEC (60초)
     // - Mode 2 (원격 제어 주행 중): COMM_LOSS_TIMEOUT_SEC (10초)
     {
@@ -352,7 +346,7 @@ void ConnectNode::timer_callback()
                     // 4. ROS2 토픽을 즉시 발행하여 UI, 관제, DB, 모델 노드에 3번(종료) 전파
                     teleop_res_pub_->publish(teleop_response_to_ros_msg(teleop_res_list_));
 
-                    // 5. [2026-08-10 Modification Log]: 11번(ServiceInfo) 종료(3번) 패킷 생성 & 송신 큐/DB/GUI 토픽(/server/service_info) 전파
+                    // 5. 11번(ServiceInfo) 종료(3번) 패킷 생성 & 송신 큐/DB/GUI 토픽(/server/service_info) 전파
                     ServiceInfo_Transmit term_service_struct{};
                     term_service_struct.header.msg_id = 182;
                     term_service_struct.header.msg_seq = service_info_seq_;
@@ -366,7 +360,7 @@ void ConnectNode::timer_callback()
 
                     {
                         std::lock_guard<std::mutex> lock_svc(service_info_mutex_);
-                        // [2026-08-10 Modification Log]: 통신 단절 시 묵은 과거 패킷들을 청소하고 3번 종료 패킷을 1순위로 적재 & 5초 래치 활성화
+                        // 통신 단절 시 묵은 과거 패킷들을 청소하고 3번 종료 패킷을 1순위로 적재 & 5초 래치 활성화
                         while (!service_info_queue_.empty()) {
                             service_info_queue_.pop();
                         }
@@ -442,7 +436,7 @@ void ConnectNode::timer_callback()
     }
     teleop_req_pub_->publish(teleop_request_to_ros_msg(ready_req_list));
 
-    // 🚀 [추가] Response 토픽도 10Hz로 주기적 발행하여 모델 노드가 놓치지 않게 함
+    // Response 토픽도 10Hz로 주기적 발행하여 모델 노드가 놓치지 않게 함
     std::vector<Teleop_Response> current_res_list;
     {
         std::lock_guard<std::mutex> lock(teleop_res_mutex_);
@@ -1037,7 +1031,7 @@ void ConnectNode::stopDisplaySendingThread()
     }
 }
 
-//*************************************TeleopPopup_Request 송신 스레드(TODO: DB 구현)*************************************
+//*************************************TeleopPopup_Request 송신 스레드*************************************
 // 9번 메세지
 void ConnectNode::sendTeleopPopupRequest(uint8_t vehicle_id)
 {
@@ -1060,7 +1054,7 @@ void ConnectNode::sendTeleopPopupRequest(uint8_t vehicle_id)
             return;
         }
         
-        // 🚀 status == 255 (원격지원 조기 종료)인 경우 팝업 요청 생성 및 DB 기록 차단
+        // status == 255 (원격지원 조기 종료)인 경우 팝업 요청 생성 및 DB 기록 차단
         if (req_temp.teleoperation_info.err_and_limit.status == 255) {
             return;
         }
@@ -1314,7 +1308,7 @@ void ConnectNode::startServiceInfoSendingThread()
         RCLCPP_INFO(this->get_logger(), "ServiceInfo sending thread started");
         rclcpp::Rate rate(10); 
 
-        // 🚀 [해결] append 대신 사용할 직렬화 람다 정의
+        // append 대신 사용할 직렬화 람다 정의
         auto append_to_buf = [](std::vector<uint8_t>& buf, const auto& data) {
             const uint8_t* ptr = reinterpret_cast<const uint8_t*>(&data);
             buf.insert(buf.end(), ptr, ptr + sizeof(data));
@@ -1322,7 +1316,7 @@ void ConnectNode::startServiceInfoSendingThread()
 
         while (rclcpp::ok() && service_info_thread_running_) {
 
-            // 🚀 [5초 래치 보강] TCP 연결 여부와 상관없이 5초 타이머가 동작 중인 3번 종료 패킷을 10Hz로 자동 적재 및 DB/TCP 전파
+            // 5초 래치 보강 TCP 연결 여부와 상관없이 5초 타이머가 동작 중인 3번 종료 패킷을 10Hz로 자동 적재 및 DB/TCP 전파
             {
                 std::lock_guard<std::mutex> lock(service_info_mutex_);
                 if (service_info_queue_.empty() && !term_3_hold_timer_map_.empty()) {
@@ -1331,7 +1325,7 @@ void ConnectNode::startServiceInfoSendingThread()
                     for (const auto& pair : term_3_hold_timer_map_) {
                         uint8_t v_id = pair.first;
 
-                        // 🚀 [10번 메시지 동기화 검증] 10번 메시지(teleop_res_map_)의 최신 상태가 Mode 1/2(진행중)이면 3번 래치 즉시 해제/삭제
+                        // 10번 메시지 동기화 검증 10번 메시지(teleop_res_map_)의 최신 상태가 Mode 1/2(진행중)이면 3번 래치 즉시 해제/삭제
                         {
                             std::lock_guard<std::mutex> lock_res(teleop_res_mutex_);
                             auto res_it = teleop_res_map_.find(v_id);
@@ -1403,7 +1397,7 @@ void ConnectNode::startServiceInfoSendingThread()
                 std::vector<uint8_t> buffer;
                 buffer.resize(sizeof(Header)); 
 
-                // 🚀 append 대신 정의한 람다 사용
+                // append 대신 정의한 람다 사용
                 append_to_buf(buffer, src.path_info.vehicle_id);
                 append_to_buf(buffer, src.path_info.teleoperation);
 
@@ -1412,10 +1406,6 @@ void ConnectNode::startServiceInfoSendingThread()
 
                 for (size_t i = 0; i < src.path_info.waypoint_array.waypoint.size(); ++i) {
                     const auto& wp = src.path_info.waypoint_array.waypoint[i];
-                    // RCLCPP_INFO(this->get_logger(),
-                    //     "  [TX WP %zu] x=%d y=%d z=%d",
-                    //     i, wp.x, wp.y, wp.z
-                    // );
 
                     // 버퍼에 데이터 추가
                     append_to_buf(buffer, wp.x);
@@ -1431,7 +1421,7 @@ void ConnectNode::startServiceInfoSendingThread()
 
                 std::memcpy(buffer.data(), &hdr, sizeof(Header));
 
-                // 🚀 HEX DUMP 로그
+                // HEX DUMP 로그
                 // std::ostringstream oss;
                 // oss << std::hex << std::setfill('0');
                 // for (uint8_t b : buffer) {
@@ -1523,7 +1513,7 @@ void ConnectNode::syncRegisteredDevices() {
                 }
             }
 
-            // 🚀 [장치 등록 해제 처리]: 해당 차량의 원격지원 3번(종료) 전환 및 5초간 10Hz 전파 후 중단
+            // 장치 등록 해제 처리: 해당 차량의 원격지원 3번(종료) 전환 및 5초간 10Hz 전파 후 중단
             for (uint8_t v_id : dereg_vids) {
                 auto now = std::chrono::steady_clock::now();
                 bool should_terminate = false;
@@ -1621,7 +1611,7 @@ void ConnectNode::syncRegisteredDevices() {
                 }
             }
 
-            // 🚀 [추가] DB에서 원격제어 승인 응답(Status 2 등)이 있는지 확인
+            // DB에서 원격제어 승인 응답(Status 2 등)이 있는지 확인
             auto responses = db_client_->getPendingTeleopResponses(last_processed_trs_index_);
             for (auto const& [idx, res] : responses) {
                 uint8_t v_id = res.path_info.vehicle_id;
