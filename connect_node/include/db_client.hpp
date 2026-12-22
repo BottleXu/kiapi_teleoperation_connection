@@ -35,7 +35,7 @@ public:
 
     // 로그 저장 함수들
     bool logRegistrationRequest(const Registration_Request& msg);
-    // [2026-08-10 Modification Log]: 장치 등록 해제(Message 02) 로그 저장 함수 추가
+    // 장치 등록 해제(Message 02) 로그 저장 함수
     bool logDeregistrationRequest(const Deregistration_Request& msg);
     bool logTeleopPopupRequest(const TeleopPopup_Request& msg);
     bool logTeleopResponse(const Teleop_Response& msg, const std::string& code_kor = "");
@@ -51,7 +51,7 @@ public:
 
     // 등록된 장치 목록 조회 (is_reg = true)
     std::vector<Registration_Request> getRegisteredDevices();
-    // [2026-08-10 Modification Log]: 등록 해제된 장치 목록 조회 (is_reg = false)
+    // 등록 해제된 장치 목록 조회 (is_reg = false)
     std::vector<Registration_Request> getDeregisteredDevices();
 
     // DB로부터 Teleop_Response 수신 (인덱스 기반 최신 데이터 조회)

@@ -140,7 +140,7 @@ private:
     rclcpp::Publisher<infra_info_msgs::msg::InfraInfoTransmit>::SharedPtr infra_pub_;
     rclcpp::Publisher<tele_req_msgs::msg::TeleopRequest>::SharedPtr teleop_req_pub_;
     rclcpp::Publisher<tele_res_msgs::msg::TeleopResponse>::SharedPtr teleop_res_pub_;
-    // [2026-08-10 Modification Log]: 11번 서비스 정보 ROS 퍼블리셔 추가 (종료/타임아웃 시 UI 및 ROS 노드 알림용)
+    // 11번 서비스 정보 ROS 퍼블리셔 추가 (종료/타임아웃 시 UI 및 ROS 노드 알림용)
     rclcpp::Publisher<service_info_msgs::msg::ServiceInfoTransmit>::SharedPtr service_info_pub_;
     rclcpp::Publisher<traffic_light_msgs::msg::TrafficLight>::SharedPtr traffic_light_pub_;
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr connection_status_pub_;
@@ -251,7 +251,7 @@ private:
     uint8_t display_info_seq_ = 0;
     uint8_t tele_pop_seq_ = 0;
 
-    // [2026-08-10 Modification Log]: 11번 메시지(원격지원 응답) 상황 종료/거절/타임아웃(Waypoint 0) 전송 제어용 타임스탬프 맵
+    // 11번 메시지(원격지원 응답) 상황 종료/거절/타임아웃(Waypoint 0) 전송 제어용 타임스탬프 맵
     std::map<uint8_t, std::chrono::steady_clock::time_point> zero_wp_start_time_map_;
     std::map<uint8_t, ServiceInfo_Transmit> term_3_pkt_cache_map_;
     std::map<uint8_t, std::chrono::steady_clock::time_point> term_3_hold_timer_map_;
@@ -259,7 +259,7 @@ private:
     static constexpr int ZERO_WP_HOLD_SEC = 5;  // 5초간 전송 후 자동 중단
     static constexpr int TERM_3_HOLD_SEC = 5;   // 단발성 3번 수신 시에도 최소 5초간 10Hz 전파
 
-    // [2026-08-21 Modification Log]: 팝업 승인 대기 1분(60초), 주행 중 차량 무수신 타임아웃 10초
+    // 팝업 승인 대기 1분(60초), 주행 중 차량 무수신 타임아웃 10초
     static constexpr double COMM_LOSS_TIMEOUT_SEC = 10.0;
     static constexpr double POPUP_PENDING_TIMEOUT_SEC = 60.0;
 
