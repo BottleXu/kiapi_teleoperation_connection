@@ -7,7 +7,7 @@ DbClient::DbClient(const std::string& host, int port, const std::string& dbname,
                    const std::string& user, const std::string& password)
     : is_connected_(false)
 {
-    // [2026-08-10 Modification Log]: DB 미응답/단절 시 60초 블로킹 방지를 위한 connect_timeout=3 옵션 명시
+    // DB 미응답/단절 시 60초 블로킹 방지를 위한 connect_timeout=3 옵션 명시
     connection_string_ = "host=" + host + 
                          " port=" + std::to_string(port) + 
                          " dbname=" + dbname + 
@@ -143,7 +143,7 @@ bool DbClient::logRegistrationRequest(const Registration_Request& msg) {
     }
 }
 
-// [2026-08-10 Modification Log]: 장치 등록 해제(Message 02) DB 로그 기록 함수 구현
+// 장치 등록 해제(Message 02) DB 로그 기록
 bool DbClient::logDeregistrationRequest(const Deregistration_Request& msg) {
     std::lock_guard<std::mutex> lock(db_mutex_);
     if (!is_connected_) return false;
@@ -252,7 +252,7 @@ std::vector<Registration_Request> DbClient::getRegisteredDevices() {
     return devices;
 }
 
-// [2026-08-10 Modification Log]: 등록 해제된 장치 목록 조회 (is_reg = false)
+// 등록 해제된 장치 목록 조회 (is_reg = false)
 std::vector<Registration_Request> DbClient::getDeregisteredDevices() {
     std::lock_guard<std::mutex> lock(db_mutex_);
     std::vector<Registration_Request> devices;
