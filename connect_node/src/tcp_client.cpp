@@ -1,5 +1,4 @@
 #include "tcp_client.hpp"
-#include <fstream>
 #include <chrono>
 
 TcpClient::TcpClient() : sock_(-1), server_port_(0) {}
@@ -218,25 +217,7 @@ bool TcpClient::reconnect() {
     server_addr.sin_port = htons(server_port_);
     inet_pton(AF_INET, server_ip_.c_str(), &server_addr.sin_addr);
 
-    // #region agent log
-    const auto t0 = std::chrono::steady_clock::now();
-    // #endregion
     bool result = connect(sock_, (sockaddr *)&server_addr, sizeof(server_addr)) >= 0;
-    // #region agent log
-    try {
-        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - t0).count();
-        std::ofstream ofs("/home/kiapi/teleoperation/.cursor/debug-b8e712.log", std::ios::app);
-        if (ofs) {
-            const auto wall = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::system_clock::now().time_since_epoch()).count();
-            ofs << "{\"sessionId\":\"b8e712\",\"runId\":\"pre-fix\",\"hypothesisId\":\"D\",\"location\":\"tcp_client.cpp:reconnect\",\"message\":\"blocking connect finished\",\"data\":{\"ok\":"
-                << (result ? "true" : "false") << ",\"duration_ms\":" << ms
-                << ",\"errno\":" << (result ? 0 : errno)
-                << "},\"timestamp\":" << wall << "}\n";
-        }
-    } catch (...) {}
-    // #endregion
     if (result) {
         int optval = 1;
         setsockopt(sock_, SOL_SOCKET, SO_KEEPALIVE, &optval, sizeof(optval));

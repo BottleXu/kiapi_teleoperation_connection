@@ -1,58 +1,22 @@
 //connect_node.cpp
 #include "connect_node.hpp"
-#include <fstream>
 #include <sstream>
 
 //*************************************서버 주소 설정*************************************
 #define SERVER_IP "127.0.0.1"
 #define SERVER_PORT 8000
 
-// #region agent log
-namespace {
-inline void agent_dbg(const char* hid, const char* loc, const char* msg, const std::string& data_json = "{}") {
-    try {
-        std::ofstream ofs("/home/kiapi/teleoperation/.cursor/debug-b8e712.log", std::ios::app);
-        if (!ofs) return;
-        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::system_clock::now().time_since_epoch()).count();
-        ofs << "{\"sessionId\":\"b8e712\",\"runId\":\"pre-fix\",\"hypothesisId\":\"" << hid
-            << "\",\"location\":\"" << loc << "\",\"message\":\"" << msg
-            << "\",\"data\":" << data_json << ",\"timestamp\":" << ms << "}\n";
-    } catch (...) {}
-}
-std::atomic<uint64_t> g_timer_reconnect_reset_count{0};
-std::atomic<uint64_t> g_reconnect_cb_count{0};
-std::atomic<uint64_t> g_tcp_disconnect_count{0};
-}
-// #endregion
-
 //*************************************유틸리티 함수*************************************
 void ConnectNode::reconnect_callback()
 {
-    // #region agent log
-    const auto t0 = std::chrono::steady_clock::now();
-    const uint64_t cb_n = ++g_reconnect_cb_count;
-    agent_dbg("B", "connect_node.cpp:reconnect_callback:enter", "reconnect_callback invoked",
-        std::string("{\"cb_n\":") + std::to_string(cb_n) +
-        ",\"is_connected\":" + (is_connected_ ? "true" : "false") +
-        ",\"timer_reset_count\":" + std::to_string(g_timer_reconnect_reset_count.load()) + "}");
-    // #endregion
     const bool ok = tcp_client_->reconnect();
-    // #region agent log
-    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::steady_clock::now() - t0).count();
-    agent_dbg("B", "connect_node.cpp:reconnect_callback:result", "reconnect attempt finished",
-        std::string("{\"cb_n\":") + std::to_string(cb_n) +
-        ",\"ok\":" + (ok ? "true" : "false") +
-        ",\"duration_ms\":" + std::to_string(ms) + "}");
-    // #endregion
     if (ok) {
         RCLCPP_INFO(this->get_logger(), "Reconnected successfully.");
         is_connected_ = true;
         addEventLog("Main Server Connected");
         reconnect_timer_->cancel();
     } else {
-        RCLCPP_WARN(this->get_logger(), "Reconnect attempt failed (cb_n=%lu).", static_cast<unsigned long>(cb_n));
+        RCLCPP_WARN(this->get_logger(), "Reconnect attempt failed.");
     }
 }
 
@@ -199,13 +163,6 @@ ConnectNode::ConnectNode()
 
 ConnectNode::~ConnectNode()
 {
-    // #region agent log
-    agent_dbg("E", "connect_node.cpp:destructor", "connect_node destructor entered",
-        std::string("{\"timer_reset_count\":") + std::to_string(g_timer_reconnect_reset_count.load()) +
-        ",\"reconnect_cb_count\":" + std::to_string(g_reconnect_cb_count.load()) +
-        ",\"tcp_disconnect_count\":" + std::to_string(g_tcp_disconnect_count.load()) +
-        ",\"is_connected\":" + (is_connected_ ? "true" : "false") + "}");
-    // #endregion
     stopTcpReceiveThread();
     stopDisplaySendingThread();
     stopTeleopPopupSendingThread();
@@ -220,20 +177,6 @@ ConnectNode::~ConnectNode()
 void ConnectNode::timer_callback()
 {
   try {
-    // #region agent log
-    {
-      static std::atomic<uint64_t> tick{0};
-      const uint64_t t = ++tick;
-      if (t == 1 || (t % 50) == 0) {
-        agent_dbg("E", "connect_node.cpp:timer_callback:heartbeat", "timer alive",
-          std::string("{\"tick\":") + std::to_string(t) +
-          ",\"is_connected\":" + (is_connected_ ? "true" : "false") +
-          ",\"timer_reset_count\":" + std::to_string(g_timer_reconnect_reset_count.load()) +
-          ",\"reconnect_cb_count\":" + std::to_string(g_reconnect_cb_count.load()) +
-          ",\"tcp_disconnect_count\":" + std::to_string(g_tcp_disconnect_count.load()) + "}");
-      }
-    }
-    // #endregion
     // 🚀 [추가] TCP 및 DB 연결 상태 퍼블리시 (메인 서버 끊김에 상관없이 계속 전송되도록 최상단 배치)
     {
         bool main_c = (is_connected_ && tcp_client_->isConnected());
@@ -329,18 +272,6 @@ void ConnectNode::timer_callback()
         addEventLog("Main Server Disconnected");
       }
       is_connected_ = false;
-      // #region agent log
-      {
-        const uint64_t n = ++g_timer_reconnect_reset_count;
-        if (n <= 5 || (n % 50) == 0) {
-          agent_dbg("A", "connect_node.cpp:timer_callback:reconnect_reset",
-              "timer_callback reset reconnect_timer while disconnected",
-              std::string("{\"timer_reset_count\":") + std::to_string(n) +
-              ",\"reconnect_cb_count\":" + std::to_string(g_reconnect_cb_count.load()) +
-              ",\"tcp_ok\":" + (tcp_client_->isConnected() ? "true" : "false") + "}");
-        }
-      }
-      // #endregion
       reconnect_timer_->reset();
       return; 
     }
@@ -582,18 +513,6 @@ void ConnectNode::startTcpReceiveThread()
                             RCLCPP_WARN(this->get_logger(), "[TCP Recv Thread] Main Server Disconnected (received=%zd). Triggering 5s auto-reconnect timer.", received);
                             addEventLog("Main Server Disconnected");
                         }
-                        // #region agent log
-                        {
-                            const uint64_t n = ++g_tcp_disconnect_count;
-                            agent_dbg("C", "connect_node.cpp:tcp_recv:disconnect",
-                                "TCP recv detected disconnect; resetting reconnect_timer from bg thread",
-                                std::string("{\"tcp_disconnect_count\":") + std::to_string(n) +
-                                ",\"received\":" + std::to_string(static_cast<long long>(received)) +
-                                ",\"errno\":" + std::to_string(errno) +
-                                ",\"timer_reset_count\":" + std::to_string(g_timer_reconnect_reset_count.load()) +
-                                ",\"reconnect_cb_count\":" + std::to_string(g_reconnect_cb_count.load()) + "}");
-                        }
-                        // #endregion
                         tcp_client_->disconnect();
                         is_connected_ = false;
                         reconnect_timer_->reset();
@@ -1462,12 +1381,6 @@ void ConnectNode::startServiceInfoSendingThread()
                 if (is_connected_) {
                     RCLCPP_WARN(this->get_logger(), "Main Server Disconnected. Pausing ServiceInfo(11) TCP TX.");
                     is_connected_ = false;
-                    // #region agent log
-                    agent_dbg("C", "connect_node.cpp:service_info_tx:disconnect",
-                        "ServiceInfo thread reset reconnect_timer from bg thread",
-                        std::string("{\"timer_reset_count\":") + std::to_string(g_timer_reconnect_reset_count.load()) +
-                        ",\"reconnect_cb_count\":" + std::to_string(g_reconnect_cb_count.load()) + "}");
-                    // #endregion
                     reconnect_timer_->reset();
                 }
                 {

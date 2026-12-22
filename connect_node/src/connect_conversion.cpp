@@ -20,7 +20,6 @@ vehicle_info_msgs::msg::VehicleInfoTransmit vehicle_to_ros_msg(
 
     dst.vehicle_id = src.vehicle_info.vehicle_id;
 
-    // DB 연계 실제 차량 크기 조회 (등록 장치 목록 기준)
     uint16_t depth = 4635;
     uint16_t width = 1890;
     uint16_t height = 1605;
@@ -107,7 +106,6 @@ infra_info_msgs::msg::InfraInfoTransmit infra_to_ros_msg(
     dst.header.msg_length = src.header.msg_length;
     dst.header.time_stamp = src.header.time_stamp;
 
-    // DB 연계 인프라 위치 및 Scope 조회 (등록 장치 목록 기준)
     auto it = registered_devices.find(dst.infra_id);
     if (it != registered_devices.end())
     {
@@ -217,9 +215,6 @@ void service_info_transmit_to_struct(
     dst.path_info.waypoint_array.waypoint[j].z = ways[j].z;
   }
 
-  // 🚀 핵심 수정: 실제 전송될 바이트 수를 가변적으로 계산
-  // 1) 고정 필드: vehicle_id(1) + teleoperation(1) + number_of_waypoint(2) = 4 bytes
-  // 2) 가변 필드: Waypoint(10 bytes) * 개수
   uint32_t real_payload_size = 4 + (static_cast<uint32_t>(ways.size()) * 10);
 
   dst.header.msg_length = real_payload_size;
@@ -353,8 +348,6 @@ void display_info_transmit_to_struct(
 
     dst.display_info.infra.push_back(i_dst);
   }
-  // [수정] sizeof(dst)는 벡터 데이터 크기를 포함하지 않으므로 잘못된 값입니다.
-  // 실제 길이는 송신 스레드에서 직렬화(Serialization) 후 버퍼 크기로 설정해야 합니다.
   dst.header.msg_length = 0; 
 }
 
@@ -367,29 +360,19 @@ void parse_teleop_request_popup_to_struct(const Teleop_Request& src_req,
   dst.header.msg_seq    = sequence_number;
   dst.header.time_stamp = getCurrentUtcTimeMillis();
 
-  // 상태 유지용 맵 (static → 호출 간 상태 유지)
-  static std::unordered_map<uint8_t, uint32_t> vehicle_response_count; // 차량별 응답 카운트
+  static std::unordered_map<uint8_t, uint32_t> vehicle_response_count;
 
   uint8_t vehicle_id     = src_req.teleoperation_info.vehicle_id;
   uint8_t teleop_status  = src_res.path_info.teleoperation;
-
-  // 진행 상태 결정 (공식 ICD 규격: 0 = In progress, 1 = Done)
-  // 요청(1) 및 승인진행(2) → progress = 0 (In progress)
-  // 종료(3) 및 거절(4)     → progress = 1 (Done)
   uint8_t progress_value = (teleop_status == 3 || teleop_status == 4) ? 1 : 0;
-
-  // [수정] dst는 매번 새로 생성되므로 루프를 돌며 중복 체크를 할 필요가 없습니다.
-  // 현재 요청에 대한 정보만 담아서 반환합니다.
   
   TeleopPopup_Request::PopupInfo::Progress_bar pbar;
   pbar.vehicle_id     = vehicle_id;
   pbar.tele_progress  = progress_value;
 
-  // 요청 상태면 msg_seq는 0 (버튼 표시 조건)
-  // 그 외에는 응답 횟수 기반으로 msg_seq 설정
   if (teleop_status != 1)
   {
-    vehicle_response_count[vehicle_id]++;  // 먼저 증가
+    vehicle_response_count[vehicle_id]++; 
     pbar.msg_seq = static_cast<uint8_t>(vehicle_response_count[vehicle_id] - 1);
   }
   else
@@ -398,9 +381,6 @@ void parse_teleop_request_popup_to_struct(const Teleop_Request& src_req,
   }
 
   dst.popup_info.progress_bar.push_back(pbar);
-
-  // 리스트 크기 및 메시지 길이 설정
   dst.popup_info.number_of_vehicles = static_cast<uint8_t>(dst.popup_info.progress_bar.size());
-  // [수정] sizeof 오류 수정. 길이는 송신부에서 계산해야 함.
   dst.header.msg_length = 0;
 }
