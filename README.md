@@ -21,12 +21,8 @@ D2X 단말기가 전송한 자율주행차량/엣지 인프라 데이터를 ROS2
 Ubuntu 22.04  
 ROS2 Humble  
 
-## A. 파일 다운로드
-```shell
-git clone https://github.com/wogh3569/kiapi_teleoperation_connection.git
-```
 
-## B. 서버 주소 설정
+## A. 서버 주소 설정
 ```cpp
 #define SERVER_IP "YOUR_SERVER_IP"
 #define SERVER_PORT YOUR_SERVER_PORT
@@ -38,17 +34,17 @@ db_client_ = std::make_shared<DbClient>("YOUR_DATABASE_IP", YOUR_DATABASE_PORT, 
 ```
 line 133
 
-## C. 프로그램 설치
+## B. 프로그램 설치
 ```shell
 colcon build
 ```
 
-## D. 프로그램 실행
+## C. 프로그램 실행
 ```shell
 ros2 run connect_node connect_node
 ```
 
-## E. 프로그램 구조
+## D. 프로그램 구조
 <img src="figures/rosgraph.png" width="100%" height="100%" title="rosgraph" alt="rosgraph"></img>
 
 
